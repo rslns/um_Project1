@@ -12,8 +12,8 @@ st.set_page_config(
 
 
 @st.cache_data
-def load_data():
-    df = pd.read_csv('HHS_Unaccompanied_Alien_Children_Program.csv')
+def load_data(uploaded_file):
+    df = pd.read_csv(uploaded_file)
     df = df.dropna(how='all').reset_index(drop=True)
     df['Children in HHS Care'] = df['Children in HHS Care'].str.replace(
         ',', '').astype(int)
@@ -24,8 +24,6 @@ def load_data():
     df[int_cols] = df[int_cols].astype(int)
     df = df.sort_values('date').reset_index(drop=True)
     df = df.set_index('date')
-
-    # KPIs
     df['transfer_efficiency'] = df['transferred'] / df['cbp_custody']
     df['discharge_effectiveness'] = df['discharged'] / df['hhs_care']
     df['pipeline_throughput'] = (df['transferred'] + df['discharged']) / \
@@ -38,7 +36,30 @@ def load_data():
     return df
 
 
-df = load_data()
+# ── File Upload ───────────────────────────────────────────
+uploaded_file = st.sidebar.file_uploader(
+    "📂 Upload Dataset (CSV)",
+    type=['csv'],
+    help="Upload the HHS UAC Program CSV file"
+)
+
+if uploaded_file is None:
+    st.title("🧒 UAC Care Transition Analytics")
+    st.markdown("---")
+    st.info("👈 Please upload the dataset CSV file using the sidebar to begin.")
+    st.markdown("""
+    **Required file:** `HHS_Unaccompanied_Alien_Children_Program.csv`
+
+    **This dashboard analyzes:**
+    - CBP → HHS care transition efficiency
+    - Sponsor placement outcomes
+    - Pipeline bottleneck detection
+    - Outcome stability trends
+    """)
+    st.stop()
+
+df = load_data(uploaded_file)
+
 
 st.sidebar.image(
     "https://www.hhs.gov/sites/default/files/hhs-logo.png", width=120)
